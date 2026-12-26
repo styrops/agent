@@ -1,0 +1,25 @@
+[package]
+name = "nucleus"
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+description = "An agent that runs in a cell of cellsh"
+
+[dependencies]
+# Nothing here can open a connection. Requests go out through the membrane.
+cellsh-cell = { path = "../cellsh/sdk/cell" }
+cellsh-tui = { path = "../cellsh/sdk/tui" }
+serde = { version = "1", features = ["derive"] }
+# What was sent once is sent in the same order again.
+serde_json = { version = "1", features = ["preserve_order"] }
+toml = "0.9"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
