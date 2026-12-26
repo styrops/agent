@@ -23,6 +23,8 @@ Write what you want done. You can go on writing while it works.
 
 /memory      the index of the memory, or /memory PAGE
 /cron        what the cell does by itself, and when
+/services    what runs in it all the time
+/cells       the other cells, and what they are there for
 /compact     shorten the conversation now
 /new         begin a new conversation
 /model       the models, or /model NAME to use another one
@@ -257,10 +259,15 @@ impl Ui {
                 let bytes = cell::read(&path)?.ok_or_else(|| format!("there is no {path} yet"))?;
                 self.print(markdown(&String::from_utf8_lossy(&bytes)));
             }
-            ("cron", _) => {
-                let (output, _) = self.cell.run("cron list", Duration::from_secs(10))?;
+            (what @ ("cron" | "services" | "cells"), _) => {
+                let (command, nothing) = match what {
+                    "cron" => ("cron list", "nothing is planned"),
+                    "services" => ("systemctl list-units", "there are no services"),
+                    _ => ("cell list", "there are no other cells"),
+                };
+                let (output, _) = self.cell.run(command, Duration::from_secs(10))?;
                 let text = match output.text() {
-                    text if text.is_empty() => "nothing is planned".to_string(),
+                    text if text.is_empty() => nothing.to_string(),
                     text => text,
                 };
                 self.print(text.lines().map(|line| Line::from(line.to_string())).collect());

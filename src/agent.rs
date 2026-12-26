@@ -92,6 +92,8 @@ pub struct Agent {
     /// Those that have to wait until the task is done.
     later: VecDeque<Command>,
     events: Sender<Event>,
+    /// Whether one can go on with it later, when nucleus has ended.
+    stays: bool,
 }
 
 fn size(message: &Message) -> usize {
@@ -146,7 +148,22 @@ impl Agent {
         } else {
             Saved::new(&cell)?
         };
-        Ok(Agent { cell, model, now, commands, later: VecDeque::new(), events })
+        Ok(Agent { cell, model, now, commands, later: VecDeque::new(), events, stays: true })
+    }
+
+    /// For a conversation with another cell. The last one of the person stays
+    /// what it is.
+    pub fn for_cell(
+        cell: Cell,
+        model: Model,
+        from: &str,
+        commands: Receiver<Command>,
+        events: Sender<Event>,
+    ) -> Result<Self> {
+        let mut now = Saved::new(&cell)?;
+        // Another conversation may begin in the same second.
+        now.transcript = now.transcript.replace(".md", &format!("-{from}.md"));
+        Ok(Agent { cell, model, now, commands, later: VecDeque::new(), events, stays: false })
     }
 
     fn tell(&self, event: Event) {
@@ -215,7 +232,7 @@ impl Agent {
     /// Writes down all that is needed to go on later.
     fn keep(&mut self) -> Result<()> {
         self.write_down()?;
-        if self.now.written == 0 {
+        if self.now.written == 0 || !self.stays {
             return Ok(());
         }
         let text = serde_json::to_vec(&self.now).map_err(|error| error.to_string())?;

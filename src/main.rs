@@ -8,6 +8,7 @@ mod config;
 mod conversation;
 mod engine;
 mod memory;
+mod serve;
 mod tools;
 mod ui;
 
@@ -27,6 +28,7 @@ use engine::Piece;
 const USAGE: &str = "\
 usage: nucleus [--continue] [--model NAME]         work with the agent
        nucleus [--continue] [--model NAME] TASK    do one task, and end
+       nucleus serve [--model NAME]                answer what other cells write with `cell msg`
        nucleus check [--model NAME]                try whether a model can be used
        nucleus rules [--model NAME]                the rules that the cell needs for it";
 
@@ -57,6 +59,8 @@ fn arguments() -> Result<Arguments> {
 struct Plain {
     answer: String,
     is_well: bool,
+    /// Why it is not.
+    failure: String,
 }
 
 impl Plain {
@@ -76,7 +80,10 @@ impl Plain {
             }
             Event::ToolDone { outcome, .. } => eprintln!("  {}", plain(&outcome)),
             Event::Note(text) => eprintln!("{}", plain(&text)),
-            Event::Failed(why) => eprintln!("nucleus: {why}"),
+            Event::Failed(why) => {
+                eprintln!("nucleus: {why}");
+                self.failure = why;
+            }
             Event::Ready(is_well) => {
                 let is_terminal = std::io::stdout().is_terminal();
                 for line in self.answer.trim().lines() {
@@ -106,6 +113,7 @@ fn work() -> Result<bool> {
             println!("{}", check::rules(&model));
             return Ok(true);
         }
+        "serve" => return serve::serve(&model).map(|()| true),
         _ => {}
     }
     let is_there = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();

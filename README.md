@@ -43,7 +43,7 @@ another model. From outside, `cellsh work -c nucleus` starts it at once.
 ## While it works
 
 You can go on writing. It sees that after the step it is in. `/help` shows all commands, such as
-`/memory`, `/cron`, `/compact` and `/model`. `!ls /` runs a command yourself, and the agent sees
+`/memory`, `/services`, `/cells`, `/compact` and `/model`. `!ls /` runs a command yourself, and the agent sees
 what it gave. Esc stops it. `cellsh stop work` from another terminal does too.
 
 Close the terminal, and it goes on without you. `cellsh attach work` comes back.
@@ -63,6 +63,39 @@ At the start of each conversation it is told which programs the cell has, also t
 With the program `cron` it can plan 5 commands at most, each at least 10 minutes apart. cellsh keeps
 to that, not nucleus. Your own schedule can wake it too, with a line such as
 `0 6 * * * nucleus "check the pumps"`.
+
+It can also write a script and let it run all the time as a
+[service](https://github.com/styrops/cellsh/blob/main/docs/SERVICES.md), such as one that sends a
+value every ten seconds. That goes on when nucleus has ended, and needs no model.
+
+## Answering other cells
+
+If the cell is in a [network](https://github.com/styrops/cellsh/blob/main/docs/NETWORKS.md), nucleus can
+answer what other cells ask with `cell msg`. Make it a service in the cell, with the file
+`/etc/systemd/system/nucleus.service`:
+
+    [Unit]
+    Description=Answers other cells
+    [Service]
+    ExecStart=nucleus serve
+    Restart=on-failure
+    RestartSec=10
+    [Install]
+    WantedBy=multi-user.target
+
+    systemctl enable --now nucleus
+
+Add who may ask to `nucleus.rules`, outside of the cell, and apply it:
+
+    accept PUT agent /message
+      body text up to 4000
+      reply text up to 8000
+      answer within 10 minutes
+      at most 20 per hour
+
+Each cell has a conversation of its own, which begins anew after an hour of silence. `journalctl -u
+nucleus` shows what was asked and done. A cell that may ask can also have scripts and services made
+here, and nobody approves that. The other rules of this cell limit what those can reach.
 
 ## What it remembers
 

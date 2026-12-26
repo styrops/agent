@@ -214,7 +214,8 @@ fn a_task_is_done_in_the_cell() {
     assert!(last[2]["tool_calls"][0]["function"]["arguments"].as_str().unwrap().contains(r#"a.sh",  "text"#));
     assert_eq!(last[2]["reasoning_content"], "hm");
     assert!(
-        last[1]["content"].as_str().unwrap().contains("rg, rm, timeout, vi")
+        last[1]["content"].as_str().unwrap().contains("rg, rm, sleep, systemctl, timeout, vi")
+            && !last[1]["content"].as_str().unwrap().contains("not supported")
             && last[1]["content"].as_str().unwrap().contains(", nucleus"),
         "{}",
         last[1]
@@ -305,4 +306,75 @@ fn it_finds_what_was_said_before() {
     assert!(!last["messages"][1].to_string().contains("K-17"));
     let found = last["messages"].as_array().unwrap().last().unwrap()["content"].to_string();
     assert!(found.contains("/transcripts/") && found.contains("The seals are in cabinet K-17"), "{found}");
+}
+
+#[test]
+fn it_answers_other_cells() {
+    let look = "cell msg other hi; echo \"[$?]\"; cell broadcast hi; echo \"[$?]\"; cell list";
+    let script = vec![
+        calls("run", &json!({ "command": look }).to_string()),
+        says("All is well."),
+        says("Since noon."),
+    ];
+    let test = Test::new(32768, script).with_rules();
+    let cellsh = |args: &[&str]| {
+        let output = test.cellsh(args);
+        assert!(output.status.success(), "{args:?}: {}", text(&output.stderr));
+        text(&output.stdout)
+    };
+    cellsh(&["new", "other"]);
+    cellsh(&["network", "new", "hall"]);
+    for cell in ["work", "other"] {
+        cellsh(&["network", "add", "hall", cell]);
+    }
+    cellsh(&["network", "purpose", "hall", "other", "Looks after the pump"]);
+    let content = "  body text up to 4000\n  reply text up to 8000\n";
+    let rules = |cell: &str, program: &str, rules: String| {
+        let file = test.path(&format!("data/cellsh/cells/{cell}/rules/{program}.rules"));
+        let before = std::fs::read_to_string(&file).unwrap_or_default();
+        std::fs::write(file, before + "\n" + &rules).unwrap();
+        cellsh(&["rules", "apply", cell]);
+    };
+    rules("work", "nucleus", format!("accept PUT other /message\n{content}  answer within 1 minute\n"));
+    rules("work", "cell", format!("allow PUT cell://other/message\n{content}"));
+    rules("other", "cell", format!("allow PUT cell://work/message\n{content}"));
+    rules("other", "mailbox", format!("accept PUT work /message\n{content}"));
+
+    let unit = "[Service]\\nExecStart=nucleus serve\\n";
+    test.run(&format!(
+        "mkdir -p /etc/systemd/system; printf '{unit}' > /etc/systemd/system/agent.service; systemctl start agent"
+    ));
+    // Somebody there would answer, so the question could go round for ever.
+    let program = std::env::var("CELLSH").unwrap();
+    let mut takes = Command::new(program);
+    for (name, folder) in [("CONFIG", "config"), ("DATA", "data"), ("STATE", "state")] {
+        takes.env(format!("XDG_{name}_HOME"), test.path(folder));
+    }
+    let mut takes = takes
+        .env("XDG_RUNTIME_DIR", test.folder.path())
+        .args(["other", "-c", "timeout 20 mailbox take message '\"went round\"'"])
+        .spawn()
+        .unwrap();
+    let ask = |words: &str| text(&test.cellsh(&["other", "-c", &format!("cell msg work '{words}'")]).stdout);
+    let answers = [ask("how is it?"), ask("since when?")];
+    let journal = cellsh(&["services", "work", "log", "agent"]);
+    let _ = takes.kill();
+    let _ = takes.wait();
+    cellsh(&["stop", "work"]);
+    cellsh(&["stop", "other"]);
+    cellsh(&["network", "stop"]);
+
+    assert_eq!(answers, ["All is well.\n", "Since noon.\n"], "{journal}");
+    let asked = test.asked();
+    // Both belong to one conversation.
+    goes_on(&asked[0], &asked[1]);
+    goes_on(&asked[1], &asked[2]);
+    let last = asked[2]["messages"].as_array().unwrap();
+    assert!(last[1]["content"].as_str().unwrap().contains("The cell other writes to you:\n\nhow is it?"));
+    let found = last.iter().find(|message| message["role"] == "tool").unwrap()["content"].as_str().unwrap();
+    assert!(!found.contains("went round"), "{found}");
+    assert!(found.contains("other: it goes back to a cell that led to it\n[1]"), "{found}");
+    assert!(found.contains("cannot be sent to all\n[1]"), "{found}");
+    assert!(found.contains("(this cell)") && found.contains("Looks after the pump"), "{found}");
+    assert!(journal.contains("other writes: how is it?") && journal.contains("All is well."), "{journal}");
 }
