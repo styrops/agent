@@ -100,7 +100,7 @@ impl Test {
             text(&output.stdout)
         };
         cellsh(&["new", "work"]);
-        let (key, package) = (test.path("key"), test.path("nucleus.rkb"));
+        let (key, package) = (test.path("key"), test.path("nucleus.bank"));
         let build = concat!(env!("CARGO_MANIFEST_DIR"), "/package/build.sh");
         let program = std::env::var("CELLSH").expect("CELLSH has to say where cellsh is");
         let args = [&program, key.to_str().unwrap(), "1.0.0", package.to_str().unwrap()];

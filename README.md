@@ -13,7 +13,7 @@ It is small on purpose: one loop, five tools, no plugins.
 You need `cellsh`, a cell, and a model that can use tools. `make package` builds nucleus, which
 expects the `cellsh` repository beside this one, and prints the line to install it with:
 
-    cellsh install work nucleus-0.0.1.rkb --publisher ...
+    cellsh install work nucleus-0.0.1.bank --publisher ...
 
 1. Go to the cell with `cellsh work` and type `nucleus`. The first time it makes an example of
    `/etc/nucleus.toml`. Say there which model to use, with `vim /etc/nucleus.toml`:
