@@ -1,6 +1,6 @@
 # nucleus
 
-An agent that runs in a cell of [cellsh](https://github.com/cellsh/cellsh). You say what you want
+An agent that runs in a cell of [cellsh](https://github.com/styrops/cellsh). You say what you want
 done. It writes files, runs programs and scripts, and remembers what it learned for the next time.
 
 nucleus is a program like the others in the cell. It can do what you could do there and nothing
