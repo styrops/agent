@@ -10,6 +10,9 @@ It is small on purpose: one loop, five tools, no plugins.
 
 ## Start
 
+With cellsh from [`dists`](https://github.com/styrops/dists), nucleus is in each cell already, and needs no
+package. It still needs the rules below.
+
 You need `cellsh`, a cell, and a model that can use tools. `make package` builds nucleus, which
 expects the `cellsh` repository beside this one, and prints the line to install it with:
 
