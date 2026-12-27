@@ -43,6 +43,14 @@ expects the `cellsh` repository beside this one, and prints the line to install 
 on the way to the errors. `--continue` goes on with the last conversation, and `--model NAME` takes
 another model. From outside, `cellsh work -c nucleus` starts it at once.
 
+## Its part
+
+All agents have the same [instructions](src/instructions.md). What only the one in this cell should know goes in
+`/etc/prompt.md`, such as "You look after the pumps in hall 2. Never change a valve." It is added to the instructions
+in each new conversation. With `cellsh up`, write it as `prompt` in `cells.yaml`.
+
+A prompt is a wish. What the agent cannot do is only sure in the rules.
+
 ## While it works
 
 You can go on writing. It sees that after the step it is in. `/help` shows all commands, such as

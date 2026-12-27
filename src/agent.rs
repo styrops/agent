@@ -15,6 +15,10 @@ use crate::{memory, tools};
 
 const INSTRUCTIONS: &str = include_str!("instructions.md");
 
+/// What the person tells the agent of this cell in particular. `prompt` in the
+/// `cells.yaml` of cellsh ends up there.
+const PROMPT: &str = "/etc/prompt.md";
+
 /// So that nobody finds out a day later that it went round in circles.
 const MOST_STEPS: usize = 200;
 
@@ -107,9 +111,19 @@ fn size(message: &Message) -> usize {
     }
 }
 
+/// The same for all agents, and then what is only for this one.
+fn instructions() -> Result<String> {
+    let prompt = cell::read(PROMPT)?.unwrap_or_default();
+    let prompt = String::from_utf8_lossy(&prompt);
+    Ok(match prompt.trim() {
+        "" => INSTRUCTIONS.to_string(),
+        prompt => format!("{INSTRUCTIONS}\n# Your part\n\nThe person who made this cell says:\n\n{prompt}\n"),
+    })
+}
+
 impl Saved {
     fn new(cell: &Cell) -> Result<Self> {
-        let mut conversation = Conversation::new(INSTRUCTIONS.to_string(), tools::all());
+        let mut conversation = Conversation::new(instructions()?, tools::all());
         let (first, transcript) = memory::start(cell)?;
         conversation.add(Message::Note(first));
         Ok(Saved {

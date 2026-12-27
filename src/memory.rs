@@ -55,7 +55,7 @@ fn cut(text: &str, most: usize) -> String {
 pub fn start(cell: &Cell) -> Result<(String, String)> {
     let index = cell::read(INDEX)?.map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
     // Only the shell knows the time where the person is.
-    let command = "printf '%(%A %-d %B %Y)T\\n%(%Y-%m-%d-%H%M%S)T\\n'; ls /bin /usr/bin 2> /dev/null";
+    let command = "printf '%(%A %-d %B %Y)T\\n%(%Y-%m-%d-%H%M%S)T\\n'; ls /bin /usr/bin 2> /dev/null || true";
     let (output, _) = cell.run(command, Duration::from_secs(60))?;
     let text = output.text();
     let mut lines = text.lines();

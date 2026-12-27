@@ -237,6 +237,21 @@ fn a_task_is_done_in_the_cell() {
 }
 
 #[test]
+fn each_cell_can_have_a_prompt() {
+    let test = Test::new(32768, vec![says("Yes."), says("Arr."), says("Arr again.")]).with_rules();
+    let system = |asked: &Value| asked["messages"][0]["content"].as_str().unwrap().to_string();
+    test.nucleus(&["hello"]);
+    test.run("echo 'You talk like a pirate.' > /etc/prompt.md");
+    test.nucleus(&["hello"]);
+    test.nucleus(&["--continue", "again"]);
+    let asked = test.asked();
+    let (without, with) = (system(&asked[0]), system(&asked[1]));
+    assert!(!without.contains("Your part"));
+    assert!(with.starts_with(&without) && with.ends_with("says:\n\nYou talk like a pirate.\n"), "{with}");
+    goes_on(&asked[1], &asked[2]);
+}
+
+#[test]
 fn a_long_conversation_is_shortened() {
     let long = r#"{"command": "echo {1..1400}"}"#;
     let script = vec![
