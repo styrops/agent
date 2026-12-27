@@ -10,7 +10,7 @@ build:
 
 # A signed package. The key is made the first time.
 package: build
-	@package/build.sh $(CELLSH) "$(KEY)" "$(VERSION)" "$(CURDIR)/bin/nucleus-$(VERSION).bank"
+	@package/build.sh $(CELLSH) "$(KEY)" "$(VERSION)" "$(CURDIR)/bin/agent-$(VERSION).bank"
 
 test: build
 	CELLSH=$(CELLSH) cargo test

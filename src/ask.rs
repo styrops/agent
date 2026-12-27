@@ -1,5 +1,5 @@
 //! Asks a model. The request goes through the membrane, by the rules that a
-//! person wrote for nucleus.
+//! person wrote for the agent.
 
 use std::io::Read;
 use std::time::{Duration, Instant};
@@ -33,7 +33,7 @@ impl std::fmt::Display for Failure {
             Failure::Stopped => write!(f, "stopped"),
             Failure::NotAllowed => write!(
                 f,
-                "the rules of the cell do not allow the request to the model. `nucleus rules` prints \
+                "the rules of the cell do not allow the request to the model. `agent rules` prints \
                  rules that would, and outside of the cell `cellsh log NAME --stopped` says why"
             ),
             Failure::Other(why) => write!(f, "{why}"),

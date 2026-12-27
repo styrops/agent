@@ -76,7 +76,7 @@ pub fn serve(model: &Model) -> Result<()> {
     loop {
         let request = mailbox::take(BOX).map_err(|failure| match failure {
             Failure::Stopped => format!(
-                "this cell is in no network, or its nucleus.rules has no `accept PUT CELL /{BOX}`. \
+                "this cell is in no network, or its agent.rules has no `accept PUT CELL /{BOX}`. \
                  `cell --help` shows such rules"
             ),
             failure => format!("no more messages: {failure}"),
@@ -100,13 +100,13 @@ pub fn serve(model: &Model) -> Result<()> {
         let (status, said) = match went {
             Ok(answer) => (200, answer),
             Err(why) => {
-                eprintln!("nucleus: no answer for {from}: {why}");
+                eprintln!("agent: no answer for {from}: {why}");
                 // What went wrong here is for the person of this cell.
-                (500, "nucleus could not answer. The journal of its service says why".to_string())
+                (500, "the agent could not answer. The journal of its service says why".to_string())
             }
         };
         if let Err(failure) = request.answer(status, &Value::from(cut(&said)).to_string()) {
-            eprintln!("nucleus: the answer did not reach {from}: {failure}");
+            eprintln!("agent: the answer did not reach {from}: {failure}");
         }
     }
 }

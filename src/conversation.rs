@@ -32,7 +32,7 @@ pub struct Reply {
 pub enum Message {
     /// From the person.
     Person(String),
-    /// From nucleus itself, such as what is in the memory.
+    /// From this program itself, such as what is in the memory.
     Note(String),
     Reply(Reply),
     /// What a tool gave, for the call with this id.

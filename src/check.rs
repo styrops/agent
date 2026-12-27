@@ -1,4 +1,4 @@
-//! Tries whether a model can do what nucleus needs of it.
+//! Tries whether a model can do what the agent needs of it.
 
 use serde_json::json;
 
@@ -31,7 +31,7 @@ pub fn rules(model: &Model) -> String {
     }
     let end = if model.engine == Kind::Anthropic { "messages" } else { "chat/completions" };
     format!(
-        "common.rules:\n\nsite model {site}\n  local\n\nnucleus.rules:\n\nallow POST model {path}/{end}\n  body\n{fields}\n\
+        "common.rules:\n\nsite model {site}\n  local\n\nagent.rules:\n\nallow POST model {path}/{end}\n  body\n{fields}\n\
          These files are in the folder `rules` of the cell, outside of it. `cellsh rules apply NAME` lets\n\
          them count. Leave out `local` if the model is not in your own network. If it wants a key, give it to cellsh\n\
          with `cellsh login add`, and name it below `site`."
@@ -92,7 +92,7 @@ pub fn check(cell: &Cell, model: &Model) -> Result<bool> {
                 println!("tools     {}", if is_right { "yes" } else { "no" });
                 if !is_right {
                     println!(
-                        "\nnucleus needs a model that can use tools. The engine may need a setting for that."
+                        "\nThe agent needs a model that can use tools. The engine may need a setting for that."
                     );
                     return Ok(false);
                 }

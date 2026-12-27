@@ -11,9 +11,9 @@ use crate::cell;
 pub type Result<T> = std::result::Result<T, String>;
 
 /// Where the models are written down.
-pub const PATH: &str = "/etc/nucleus.toml";
+pub const PATH: &str = "/etc/agent.toml";
 
-pub const EXAMPLE: &str = r#"# The models that nucleus can use. The first line says which one it takes.
+pub const EXAMPLE: &str = r#"# The models that the agent can use. The first line says which one it takes.
 model = "local"
 
 [models.local]
@@ -104,7 +104,7 @@ impl Config {
             cell::write(PATH, EXAMPLE.as_bytes(), false)?;
             return Err(format!(
                 "there was no {PATH}, so now there is an example. Say there which model to use, as with:\n\n\
-                 vim {PATH}\n\nThen `nucleus rules` prints the rules that it needs"
+                 vim {PATH}\n\nThen `agent rules` prints the rules that it needs"
             ));
         };
         Config::parse(&String::from_utf8_lossy(&bytes)).map_err(|error| format!("{PATH}: {error}"))

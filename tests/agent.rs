@@ -100,34 +100,34 @@ impl Test {
             text(&output.stdout)
         };
         cellsh(&["new", "work"]);
-        let (key, package) = (test.path("key"), test.path("nucleus.bank"));
+        let (key, package) = (test.path("key"), test.path("agent.bank"));
         let build = concat!(env!("CARGO_MANIFEST_DIR"), "/package/build.sh");
         let program = std::env::var("CELLSH").expect("CELLSH has to say where cellsh is");
         let args = [&program, key.to_str().unwrap(), "1.0.0", package.to_str().unwrap()];
         let said = text(&test.command(build, &args).stdout);
         let publisher = said.split("--publisher ").nth(1).unwrap().trim();
         cellsh(&["install", "work", package.to_str().unwrap(), "--publisher", publisher]);
-        assert!(text(&test.nucleus(&["hello"]).stderr).contains("now there is an example"));
+        assert!(text(&test.agent(&["hello"]).stderr).contains("now there is an example"));
         std::fs::write(test.path("config.toml"), config).unwrap();
         cellsh(&[
             "work",
             "-c",
             &format!(
-                "echo {} > /etc/nucleus.toml",
+                "echo {} > /etc/agent.toml",
                 quote(&std::fs::read_to_string(test.path("config.toml")).unwrap())
             ),
         ]);
         test
     }
 
-    /// Lets the agent ask the engine, with the rules that nucleus proposes.
+    /// Lets the agent ask the engine, with the rules that the agent proposes.
     fn with_rules(self) -> Self {
-        let rules = text(&self.nucleus(&["rules"]).stdout);
-        let (common, rest) = rules.split_once("nucleus.rules:").unwrap();
+        let rules = text(&self.agent(&["rules"]).stdout);
+        let (common, rest) = rules.split_once("agent.rules:").unwrap();
         let agent = rest.split("These files").next().unwrap();
         let folder = self.path("data/cellsh/cells/work/rules");
         std::fs::write(folder.join("common.rules"), common.replace("common.rules:", "")).unwrap();
-        std::fs::write(folder.join("nucleus.rules"), agent).unwrap();
+        std::fs::write(folder.join("agent.rules"), agent).unwrap();
         let output = self.cellsh(&["rules", "apply", "work"]);
         assert!(output.status.success(), "{}", text(&output.stderr));
         self
@@ -151,9 +151,9 @@ impl Test {
         self.command(&program, args)
     }
 
-    fn nucleus(&self, args: &[&str]) -> Output {
+    fn agent(&self, args: &[&str]) -> Output {
         let words: Vec<String> = args.iter().map(|arg| quote(arg)).collect();
-        self.cellsh(&["work", "-c", &format!("nucleus {}", words.join(" "))])
+        self.cellsh(&["work", "-c", &format!("agent {}", words.join(" "))])
     }
 
     fn run(&self, command: &str) -> String {
@@ -197,7 +197,7 @@ fn a_task_is_done_in_the_cell() {
         says("Yes."),
     ];
     let test = Test::new(32768, script).with_rules();
-    let output = test.nucleus(&["make it"]);
+    let output = test.agent(&["make it"]);
     assert_eq!((text(&output.stdout), output.status.code()), ("It is **42**.\n".to_string(), Some(0)));
     assert_eq!(test.run("cat \"/it's/a.sh\""), "echo done $((40+2))\n");
     let asked = test.asked();
@@ -216,13 +216,13 @@ fn a_task_is_done_in_the_cell() {
     assert!(
         last[1]["content"].as_str().unwrap().contains("rg, rm, sleep, systemctl, timeout, vi")
             && !last[1]["content"].as_str().unwrap().contains("not supported")
-            && last[1]["content"].as_str().unwrap().contains(", nucleus"),
+            && last[1]["content"].as_str().unwrap().contains(", agent"),
         "{}",
         last[1]
     );
 
     // Also when it goes on later.
-    let output = test.nucleus(&["--continue", "really?"]);
+    let output = test.agent(&["--continue", "really?"]);
     assert_eq!(text(&output.stdout), "Yes.\n");
     let asked = test.asked();
     assert_eq!(asked[5], asked[6]);
@@ -240,10 +240,10 @@ fn a_task_is_done_in_the_cell() {
 fn each_cell_can_have_a_prompt() {
     let test = Test::new(32768, vec![says("Yes."), says("Arr."), says("Arr again.")]).with_rules();
     let system = |asked: &Value| asked["messages"][0]["content"].as_str().unwrap().to_string();
-    test.nucleus(&["hello"]);
+    test.agent(&["hello"]);
     test.run("echo 'You talk like a pirate.' > /etc/prompt.md");
-    test.nucleus(&["hello"]);
-    test.nucleus(&["--continue", "again"]);
+    test.agent(&["hello"]);
+    test.agent(&["--continue", "again"]);
     let asked = test.asked();
     let (without, with) = (system(&asked[0]), system(&asked[1]));
     assert!(!without.contains("Your part"));
@@ -262,7 +262,7 @@ fn a_long_conversation_is_shortened() {
         says("Done."),
     ];
     let test = Test::new(11000, script).with_rules();
-    let output = test.nucleus(&["count, but never past pump 9"]);
+    let output = test.agent(&["count, but never past pump 9"]);
     assert_eq!(text(&output.stdout), "Done.\n", "{}", text(&output.stderr));
     let asked = test.asked();
     assert_eq!(asked.len(), 5);
@@ -285,12 +285,12 @@ fn a_long_conversation_is_shortened() {
 #[test]
 fn nothing_is_asked_without_rules() {
     let test = Test::new(32768, vec![says("no")]);
-    let output = test.nucleus(&["hello"]);
+    let output = test.agent(&["hello"]);
     let shown = text(&output.stderr);
     assert!(!output.status.success() && shown.contains("do not allow the request"), "{shown}");
     assert_eq!(test.asked().len(), 0);
     let log = text(&test.cellsh(&["log", "work", "--stopped"]).stdout);
-    assert!(log.contains("/usr/bin/nucleus") && log.contains("there are no rules"), "{log}");
+    assert!(log.contains("/usr/bin/agent") && log.contains("there are no rules"), "{log}");
 }
 
 #[test]
@@ -301,7 +301,7 @@ fn it_can_plan_a_command() {
         says("Planned."),
     ];
     let test = Test::new(32768, script).with_rules();
-    let output = test.nucleus(&["plan it"]);
+    let output = test.agent(&["plan it"]);
     let gone = test.cellsh(&["cron", "list", "work"]);
     test.cellsh(&["stop", "work"]);
     assert_eq!(text(&output.stdout), "Planned.\n");
@@ -315,8 +315,8 @@ fn it_can_plan_a_command() {
 fn it_finds_what_was_said_before() {
     let script = vec![says("Noted."), calls("search", r#"{"words": "seals cabinet"}"#), says("K-17")];
     let test = Test::new(32768, script).with_rules();
-    test.nucleus(&["The seals are in cabinet K-17"]);
-    assert_eq!(text(&test.nucleus(&["where are they?"]).stdout), "K-17\n");
+    test.agent(&["The seals are in cabinet K-17"]);
+    assert_eq!(text(&test.agent(&["where are they?"]).stdout), "K-17\n");
     let last = test.asked().pop().unwrap();
     assert!(!last["messages"][1].to_string().contains("K-17"));
     let found = last["messages"].as_array().unwrap().last().unwrap()["content"].to_string();
@@ -350,12 +350,12 @@ fn it_answers_other_cells() {
         std::fs::write(file, before + "\n" + &rules).unwrap();
         cellsh(&["rules", "apply", cell]);
     };
-    rules("work", "nucleus", format!("accept PUT other /message\n{content}  answer within 1 minute\n"));
+    rules("work", "agent", format!("accept PUT other /message\n{content}  answer within 1 minute\n"));
     rules("work", "cell", format!("allow PUT cell://other/message\n{content}"));
     rules("other", "cell", format!("allow PUT cell://work/message\n{content}"));
     rules("other", "mailbox", format!("accept PUT work /message\n{content}"));
 
-    let unit = "[Service]\\nExecStart=nucleus serve\\n";
+    let unit = "[Service]\\nExecStart=agent serve\\n";
     test.run(&format!(
         "mkdir -p /etc/systemd/system; printf '{unit}' > /etc/systemd/system/agent.service; systemctl start agent"
     ));

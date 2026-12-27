@@ -12,15 +12,15 @@ trap 'rm -rf "$folder"' EXIT
 new=$folder/new
 mkdir -p "$new/bin" "$(dirname "$output")"
 cp "$source/bank.yaml" "$source/index.md" "$new"
-cp "$source/../target/wasm32-wasip1/release/nucleus.wasm" "$new/bin/nucleus"
+cp "$source/../target/wasm32-wasip1/release/agent.wasm" "$new/bin/agent"
 # A bank has no files marked as executable. cellsh looks at what is in them.
-chmod -x "$new/bin/nucleus"
+chmod -x "$new/bin/agent"
 
 if [ -e "$output" ]; then
     # A release never changes, so another program needs another version.
     "$cellsh" bank open "$output" "$folder/old" > "$folder/log"
     if ! diff -r "$folder/old/bin" "$new/bin" > "$folder/log"; then
-        echo "$output holds an older nucleus. Give a new version, as in: make package VERSION=1.0.0" >&2
+        echo "$output holds an older agent. Give a new version, as in: make package VERSION=1.0.0" >&2
         exit 1
     fi
     echo "$output is up to date"
@@ -33,8 +33,8 @@ else
     fi
     git -C "$new" init -q
     git -C "$new" add --force .
-    git -C "$new" -c user.name=nucleus -c user.email=nucleus@localhost -c commit.gpgsign=false \
-        commit -q --no-verify -m "nucleus $version"
+    git -C "$new" -c user.name=agent -c user.email=agent@localhost -c commit.gpgsign=false \
+        commit -q --no-verify -m "agent $version"
     "$cellsh" bank export "$new" "$output" --version "$version" --key "$key" > "$folder/log"
     echo "Made $output"
 fi

@@ -146,7 +146,7 @@ pub fn transcribe(message: &Message) -> String {
         Message::Note(note) => write!(text, "## Note\n\n{note}\n\n"),
         Message::Result { text: result, .. } => write!(text, "Result:\n\n{}", fenced(result)),
         Message::Reply(Reply { text: said, thinking, calls, .. }) => {
-            text.push_str("## nucleus\n\n");
+            text.push_str("## Agent\n\n");
             if !thinking.trim().is_empty() {
                 let _ = write!(text, "Thinking:\n\n{}", fenced(thinking));
             }

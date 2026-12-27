@@ -23,7 +23,7 @@ const PROMPT: &str = "/etc/prompt.md";
 const MOST_STEPS: usize = 200;
 
 /// To go on with the last conversation later.
-const LAST: &str = "/var/lib/nucleus/last.json";
+const LAST: &str = "/var/lib/agent/last.json";
 
 /// Texts have more bytes than this for each token, so it is a careful guess.
 const BYTES_PER_TOKEN: usize = 3;
@@ -96,7 +96,7 @@ pub struct Agent {
     /// Those that have to wait until the task is done.
     later: VecDeque<Command>,
     events: Sender<Event>,
-    /// Whether one can go on with it later, when nucleus has ended.
+    /// Whether one can go on with it later, when the agent has ended.
     stays: bool,
 }
 
@@ -181,7 +181,7 @@ impl Agent {
     }
 
     fn tell(&self, event: Event) {
-        // Nobody listens any more when nucleus ends.
+        // Nobody listens any more when the agent ends.
         let _ = self.events.send(event);
     }
 
@@ -277,7 +277,7 @@ impl Agent {
         self.hear(text);
         for _ in 0..MOST_STEPS {
             let went = self.step();
-            // Something may end nucleus at any time.
+            // Something may end the agent at any time.
             self.write_down()?;
             match went {
                 Ok(true) => {}

@@ -26,11 +26,11 @@ use config::{Config, Result};
 use engine::Piece;
 
 const USAGE: &str = "\
-usage: nucleus [--continue] [--model NAME]         work with the agent
-       nucleus [--continue] [--model NAME] TASK    do one task, and end
-       nucleus serve [--model NAME]                answer what other cells write with `cell msg`
-       nucleus check [--model NAME]                try whether a model can be used
-       nucleus rules [--model NAME]                the rules that the cell needs for it";
+usage: agent [--continue] [--model NAME]         work with the agent
+       agent [--continue] [--model NAME] TASK    do one task, and end
+       agent serve [--model NAME]                answer what other cells write with `cell msg`
+       agent check [--model NAME]                try whether a model can be used
+       agent rules [--model NAME]                the rules that the cell needs for it";
 
 #[derive(Default)]
 struct Arguments {
@@ -81,7 +81,7 @@ impl Plain {
             Event::ToolDone { outcome, .. } => eprintln!("  {}", plain(&outcome)),
             Event::Note(text) => eprintln!("{}", plain(&text)),
             Event::Failed(why) => {
-                eprintln!("nucleus: {why}");
+                eprintln!("agent: {why}");
                 self.failure = why;
             }
             Event::Ready(is_well) => {
@@ -172,7 +172,7 @@ fn main() -> ExitCode {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(error) => {
-            eprintln!("nucleus: {error}");
+            eprintln!("agent: {error}");
             ExitCode::FAILURE
         }
     }

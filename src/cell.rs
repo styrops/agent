@@ -1,4 +1,4 @@
-//! What nucleus uses of the cell that it runs in: files, commands, and time
+//! What the agent uses of the cell that it runs in: files, commands, and time
 //! to wait. While it waits, somebody else can look after the screen.
 
 use std::cell::{Cell as Value, RefCell};

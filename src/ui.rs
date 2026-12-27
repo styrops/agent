@@ -93,7 +93,7 @@ impl Ui {
         model: Model,
         commands: Sender<Command>,
     ) -> Self {
-        let title = Line::from(vec!["nucleus ".bold(), format!("with {}", model.name).dim()]);
+        let title = Line::from(vec!["agent ".bold(), format!("with {}", model.name).dim()]);
         let help = Line::from("/help says what you can do".dim());
         Ui {
             room: model.room(),
